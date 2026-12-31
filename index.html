@@ -285,7 +285,8 @@ function cardHtml(p){
     priceHtml = price ? '<div class="price">'+price+'<span class="cur">ر.س</span></div>' : "";
   }
   var badge = hasOffer ? '<span class="badge">'+esc(offerText || "عرض")+'</span>' : "";
-  var msg = "مرحبا، أرغب بطلب: "+p.name+(size?" - "+size:"")+"\nمن "+CONFIG.store;
+  var pageUrl = productPageUrl(p);
+  var msg = "مرحبا، أرغب بطلب: "+p.name+(size?" - "+size:"")+"\n"+pageUrl+"\nمن "+CONFIG.store;
   var href = "https://wa.me/"+CONFIG.phone+"?text="+encodeURIComponent(msg);
   var shot = badge + (p.img
     ? '<img loading="lazy" src="'+p.img+'" alt="'+esc(p.name)+'">'
@@ -310,7 +311,12 @@ function shareBtn(p){
     SHARE_ICON+'</button>';
 }
 var BLOB_CACHE={};
-function storeLink(){ return location.origin + location.pathname; }
+function storeBase(){ return location.origin + location.pathname.replace(/[^\/]*$/,""); }
+function storeLink(){ return storeBase(); }
+function productPageUrl(p){
+  var k = (p && (p.sku || p.id)) ? String(p.sku || p.id) : "";
+  return k ? storeBase() + "p/" + encodeURIComponent(k) + "/" : storeBase();
+}
 function shareText(name,size){
   return (name||"") + (size? " - "+size : "") + "\n" + CONFIG.store + "\n" + storeLink();
 }
