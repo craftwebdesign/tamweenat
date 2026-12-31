@@ -1,0 +1,60 @@
+name: Build product pages
+
+# One static page per product, so the WhatsApp order message can carry a link
+# whose preview shows that product's picture.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - index.html
+      - tools/build_product_pages.py
+      - .github/workflows/product-pages.yml
+  schedule:
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: product-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate product pages
+        run: python tools/build_product_pages.py
+
+      - name: Commit generated pages
+        run: |
+          git config user.name "tamweenat-pages"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A p img
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+          else
+            git commit -m "Build product pages"
+            git push
+          fi
+
+      - name: Ask GitHub Pages to rebuild
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" \
+            -o /tmp/pages-build.json -w "pages build: %{http_code}\n" || true
+          cat /tmp/pages-build.json || true
